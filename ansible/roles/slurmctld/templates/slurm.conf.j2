@@ -21,6 +21,7 @@ SlurmdPidFile=/var/run/slurmd.pid
 
 ProctrackType=proctrack/cgroup
 TaskPlugin=task/affinity,task/cgroup
+DefMemPerCPU={{ def_mem_per_cpu_mb }}
 
 # --- Scheduling ---
 SchedulerType=sched/backfill
@@ -55,5 +56,6 @@ NodeName=worker{{ i }} CPUs={{ hostvars[groups['slurm_workers'][i-1]]['ansible_p
 
 # --- Partitions ---
 {% for p in slurm_partitions %}
-PartitionName={{ p.name }} Nodes={{ p.nodes }} Default={{ p.default }} MaxTime={{ p.max_time }} State={{ p.state }} PriorityTier={{ p.priority_tier }}
+PartitionName={{ p.name }} Nodes={{ p.nodes }} Default={{ p.default }} MaxTime={{ p.max_time }} State={{ p.state }} PriorityTier={{ p.priority_tier }}{% if p.oversubscribe is defined and p.oversubscribe %} OverSubscribe={{ p.oversubscribe }}{% endif %}
+
 {% endfor %}
