@@ -1,0 +1,24 @@
+---
+- name: Install slurmd
+  ansible.builtin.apt:
+    name: slurmd
+    state: present
+    update_cache: true
+
+- name: Ensure spool/log directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ slurm_user }}"
+    group: "{{ slurm_group }}"
+    mode: "0755"
+  loop:
+    - /var/log/slurm
+    - /var/spool/slurmd
+
+- name: Enable and start slurmd
+  ansible.builtin.systemd:
+    name: slurmd
+    state: started
+    enabled: true
+  # slurm.conf / cgroup.conf arrive via the /etc/slurm NFS mount from nfs_client role

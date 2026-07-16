@@ -1,0 +1,60 @@
+---
+# Cluster-wide settings shared by every role.
+
+cluster_name: "slurmlab"
+domain_suffix: "slurm.lab"
+network_cidr: "10.20.30.0/24"   # keep in sync with terraform/variables.tf network_cidr
+
+# Slurm identities/paths
+slurm_user: "slurm"
+slurm_uid: 6001
+slurm_group: "slurm"
+slurm_gid: 6001
+
+munge_user: "munge"
+
+# Paths that live on NFS, exported by the master and mounted everywhere else
+nfs_server_host: "slurmctld"
+etc_slurm_dir: "/etc/slurm"
+home_dir: "/home"
+apps_dir: "/apps"
+
+# slurmdbd / MariaDB
+slurmdbd_db_name: "slurm_acct_db"
+slurmdbd_db_user: "slurm"
+slurmdbd_db_password: "ChangeMe_LabOnly!"   # lab-only; override via vault for anything real
+slurmdbd_port: 6819
+
+# slurmctld
+slurmctld_port: 6817
+slurmd_port: 6818
+
+# Munge key is generated once on the master and pushed to all nodes
+munge_key_path_local: "/tmp/munge.key"
+
+# --- Partitions / QoS used for the preemption & scheduling lab exercises ---
+# See README.md for the scenarios these are meant to exercise.
+slurm_partitions:
+  - name: debug
+    nodes: "worker[1-4]"
+    default: "YES"
+    max_time: "00:30:00"
+    state: "UP"
+    priority_tier: 1
+    preempt_mode: ""
+  - name: batch
+    nodes: "worker[1-4]"
+    default: "NO"
+    max_time: "02:00:00"
+    state: "UP"
+    priority_tier: 10
+    preempt_mode: ""
+
+slurm_qos:
+  - name: normal
+    priority: 10
+    preempt: ""
+  - name: high
+    priority: 100
+    preempt: "normal"
+    preempt_mode: "REQUEUE"

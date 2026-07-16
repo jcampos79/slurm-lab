@@ -1,0 +1,65 @@
+---
+# Idempotent sacctmgr setup: cluster registration, QoS, a test account/user.
+# Run against slurmctld host, after slurmctld+slurmdbd are both up.
+
+- name: Check whether cluster is already registered
+  ansible.builtin.command: "sacctmgr -n -P list cluster {{ cluster_name }}"
+  register: cluster_check
+  changed_when: false
+  failed_when: false
+
+- name: Register cluster in accounting DB
+  ansible.builtin.command: "sacctmgr -i add cluster {{ cluster_name }}"
+  when: cluster_check.stdout == ""
+
+
+- name: Check existing QoS entries
+  ansible.builtin.command: >
+    sacctmgr -nP show qos {{ item.name }}
+  loop: "{{ slurm_qos }}"
+  register: qos_check
+  changed_when: false
+
+- name: Create QoS entries
+  ansible.builtin.command: >
+    sacctmgr -i add qos {{ item.item.name }}
+    {% if item.item.priority is defined %}
+    priority={{ item.item.priority }}
+    {% endif %}
+    {% if item.item.preempt is defined and item.item.preempt %}
+    preempt={{ item.item.preempt }}
+    {% endif %}
+    {% if item.item.preempt_mode is defined and item.item.preempt_mode %}
+    preemptmode={{ item.item.preempt_mode }}
+    {% endif %}
+  loop: "{{ qos_check.results }}"
+  when: item.stdout | trim == ""
+
+- name: Check whether lab account exists
+  ansible.builtin.command: >
+    sacctmgr -nP show account labaccount
+  register: acct_check
+  changed_when: false
+
+- name: Create default lab account
+  ansible.builtin.command: >
+    sacctmgr -i add account labaccount
+    Description="lab testing account"
+    Organization=lab
+  when: acct_check.stdout | trim == ""
+
+- name: Check whether SSH user is attached to lab account
+  ansible.builtin.command: >
+    sacctmgr -nP show user {{ ssh_user | default('ubuntu') }}
+    withassoc format=Account
+  register: user_check
+  changed_when: false
+
+- name: Attach SSH user to lab account
+  ansible.builtin.command: >
+    sacctmgr -i add user {{ ssh_user | default('ubuntu') }}
+    Account=labaccount
+    QOS=normal,high
+    DefaultQOS=normal
+  when: "'labaccount' not in user_check.stdout"
+

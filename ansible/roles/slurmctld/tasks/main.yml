@@ -1,0 +1,43 @@
+---
+- name: Install slurmctld and full slurm-wlm suite
+  ansible.builtin.apt:
+    name:
+      - slurmctld
+      - slurm-wlm
+    state: present
+    update_cache: true
+
+- name: Ensure log/spool directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ slurm_user }}"
+    group: "{{ slurm_group }}"
+    mode: "0755"
+  loop:
+    - /var/log/slurm
+    - /var/spool/slurmctld
+
+- name: Render slurm.conf (shared over NFS to every node)
+  ansible.builtin.template:
+    src: slurm.conf.j2
+    dest: "{{ etc_slurm_dir }}/slurm.conf"
+    owner: "{{ slurm_user }}"
+    group: "{{ slurm_group }}"
+    mode: "0644"
+  notify: restart slurmctld
+
+- name: Render cgroup.conf (shared over NFS to every node)
+  ansible.builtin.template:
+    src: cgroup.conf.j2
+    dest: "{{ etc_slurm_dir }}/cgroup.conf"
+    owner: "{{ slurm_user }}"
+    group: "{{ slurm_group }}"
+    mode: "0644"
+  notify: restart slurmctld
+
+- name: Enable and start slurmctld
+  ansible.builtin.systemd:
+    name: slurmctld
+    state: started
+    enabled: true

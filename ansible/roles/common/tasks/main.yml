@@ -1,0 +1,47 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name:
+      - chrony
+      - nfs-common
+      - vim
+      - htop
+      - curl
+      - build-essential
+    state: present
+
+- name: Ensure chrony is running (clock sync matters a lot for slurmctld/slurmd)
+  ansible.builtin.systemd:
+    name: chrony
+    state: started
+    enabled: true
+
+- name: Create slurm group
+  ansible.builtin.group:
+    name: "{{ slurm_group }}"
+    gid: "{{ slurm_gid }}"
+    state: present
+
+- name: Create slurm user
+  ansible.builtin.user:
+    name: "{{ slurm_user }}"
+    uid: "{{ slurm_uid }}"
+    group: "{{ slurm_group }}"
+    shell: /usr/sbin/nologin
+    home: /var/lib/slurm
+    system: true
+    create_home: false
+    state: present
+
+- name: Populate /etc/hosts with full cluster membership (simple lab DNS)
+  ansible.builtin.template:
+    src: hosts.j2
+    dest: /etc/hosts
+    owner: root
+    group: root
+    mode: "0644"

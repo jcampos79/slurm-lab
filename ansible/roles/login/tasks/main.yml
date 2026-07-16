@@ -1,0 +1,27 @@
+---
+- name: Install Slurm client tools (no daemon on the login node)
+  ansible.builtin.apt:
+    name:
+      - slurm-client
+    state: present
+    update_cache: true
+
+- name: Ensure log dir exists (client-side commands still log locally)
+  ansible.builtin.file:
+    path: /var/log/slurm
+    state: directory
+    owner: "{{ slurm_user }}"
+    group: "{{ slurm_group }}"
+    mode: "0755"
+
+- name: Drop a MOTD explaining the lab
+  ansible.builtin.copy:
+    dest: /etc/motd
+    content: |
+      ===========================================================
+       Slurm mock cluster - {{ cluster_name }}
+       This is the LOGIN node. Submit jobs here with sbatch/srun.
+       Partitions: {{ slurm_partitions | map(attribute='name') | join(', ') }}
+       QoS: {{ slurm_qos | map(attribute='name') | join(', ') }}
+      ===========================================================
+    mode: "0644"

@@ -1,0 +1,53 @@
+---
+- name: Install MariaDB and slurmdbd
+  ansible.builtin.apt:
+    name:
+      - mariadb-server
+      - python3-pymysql
+      - slurmdbd
+    state: present
+    update_cache: true
+
+- name: Ensure MariaDB is running
+  ansible.builtin.systemd:
+    name: mariadb
+    state: started
+    enabled: true
+
+- name: Create slurm accounting database
+  community.mysql.mysql_db:
+    name: "{{ slurmdbd_db_name }}"
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+
+- name: Create slurm DB user with privileges on accounting DB
+  community.mysql.mysql_user:
+    name: "{{ slurmdbd_db_user }}"
+    password: "{{ slurmdbd_db_password }}"
+    priv: "{{ slurmdbd_db_name }}.*:ALL"
+    host: "localhost"
+    login_unix_socket: /run/mysqld/mysqld.sock
+    state: present
+
+- name: Ensure log directory exists with correct ownership
+  ansible.builtin.file:
+    path: /var/log/slurm
+    state: directory
+    owner: "{{ slurm_user }}"
+    group: "{{ slurm_group }}"
+    mode: "0755"
+
+- name: Render slurmdbd.conf
+  ansible.builtin.template:
+    src: slurmdbd.conf.j2
+    dest: /etc/slurm/slurmdbd.conf
+    owner: "{{ slurm_user }}"
+    group: "{{ slurm_group }}"
+    mode: "0600"
+  notify: restart slurmdbd
+
+- name: Enable and start slurmdbd
+  ansible.builtin.systemd:
+    name: slurmdbd
+    state: started
+    enabled: true

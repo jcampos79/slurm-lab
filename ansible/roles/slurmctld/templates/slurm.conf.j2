@@ -1,0 +1,59 @@
+#
+# slurm.conf - managed by Ansible, do not edit by hand
+# Cluster: {{ cluster_name }}
+#
+ClusterName={{ cluster_name }}
+SlurmctldHost=slurmctld
+SlurmUser={{ slurm_user }}
+
+AuthType=auth/munge
+CryptoType=crypto/munge
+
+SlurmctldPort={{ slurmctld_port }}
+SlurmdPort={{ slurmd_port }}
+
+SlurmdSpoolDir=/var/spool/slurmd
+StateSaveLocation=/var/spool/slurmctld
+SlurmctldLogFile=/var/log/slurm/slurmctld.log
+SlurmdLogFile=/var/log/slurm/slurmd.log
+SlurmctldPidFile=/var/run/slurmctld.pid
+SlurmdPidFile=/var/run/slurmd.pid
+
+ProctrackType=proctrack/cgroup
+TaskPlugin=task/affinity,task/cgroup
+
+# --- Scheduling ---
+SchedulerType=sched/backfill
+SelectType=select/cons_tres
+SelectTypeParameters=CR_Core_Memory
+
+# --- Accounting ---
+AccountingStorageType=accounting_storage/slurmdbd
+AccountingStorageHost=slurmctld
+AccountingStoragePort={{ slurmdbd_port }}
+JobAcctGatherType=jobacct_gather/cgroup
+
+# --- Preemption ---
+# QOS-based preemption: jobs submitted with --qos=high can preempt jobs
+# running under qos=normal. Combine with the partition PriorityTier below
+# to also test partition-based preemption scenarios.
+PreemptType=preempt/qos
+PreemptMode=REQUEUE
+
+# --- Timers ---
+SlurmctldTimeout=120
+SlurmdTimeout=300
+InactiveLimit=0
+MinJobAge=300
+KillWait=30
+Waittime=0
+
+# --- Nodes ---
+{% for i in range(1, (groups['slurm_workers'] | length) + 1) %}
+NodeName=worker{{ i }} CPUs={{ hostvars[groups['slurm_workers'][i-1]]['ansible_processor_vcpus'] | default(2) }} RealMemory={{ (hostvars[groups['slurm_workers'][i-1]]['ansible_memtotal_mb'] | default(2048)) - 256 }} State=UNKNOWN
+{% endfor %}
+
+# --- Partitions ---
+{% for p in slurm_partitions %}
+PartitionName={{ p.name }} Nodes={{ p.nodes }} Default={{ p.default }} MaxTime={{ p.max_time }} State={{ p.state }} PriorityTier={{ p.priority_tier }}
+{% endfor %}

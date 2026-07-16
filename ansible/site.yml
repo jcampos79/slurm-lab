@@ -1,0 +1,52 @@
+---
+# Slurm mock-cluster provisioning playbook.
+# Mirrors the k8s-devops layout: baseline "common" role on everything,
+# then role-per-function on top.
+
+- name: Baseline configuration on all nodes
+  hosts: slurm_cluster
+  become: true
+  roles:
+    - common
+
+- name: Configure master (slurmctld + slurmdbd + NFS server)
+  hosts: slurm_master
+  become: true
+  roles:
+    - nfs_server
+    - munge
+    - slurmdbd
+    - slurmctld
+
+- name: Configure login and worker nodes as NFS clients + munge
+  hosts: slurm_login:slurm_workers
+  become: true
+  roles:
+    - nfs_client
+    - munge
+
+- name: Configure login node
+  hosts: slurm_login
+  become: true
+  roles:
+    - login
+
+- name: Configure worker (compute) nodes
+  hosts: slurm_workers
+  become: true
+  roles:
+    - slurmd
+
+- name: Register worker nodes, partitions and QoS in the cluster
+  hosts: slurm_master
+  become: true
+  tasks:
+    - name: Re-run slurmctld handler-equivalent to pick up final slurm.conf
+      ansible.builtin.systemd:
+        name: slurmctld
+        state: restarted
+
+    - name: Apply QoS definitions via sacctmgr
+      ansible.builtin.include_role:
+        name: slurmdbd
+        tasks_from: qos.yml

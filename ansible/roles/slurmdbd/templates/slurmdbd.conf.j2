@@ -1,0 +1,21 @@
+#
+# slurmdbd.conf - managed by Ansible, do not edit by hand
+#
+AuthType=auth/munge
+AuthInfo=/var/run/munge/munge.socket.2
+
+DbdHost=slurmctld
+DbdPort={{ slurmdbd_port }}
+
+SlurmUser={{ slurm_user }}
+
+DebugLevel=info
+LogFile=/var/log/slurm/slurmdbd.log
+PidFile=/var/run/slurmdbd.pid
+
+StorageType=accounting_storage/mysql
+StorageHost=localhost
+StoragePort=3306
+StorageUser={{ slurmdbd_db_user }}
+StoragePass={{ slurmdbd_db_password }}
+StorageLoc={{ slurmdbd_db_name }}

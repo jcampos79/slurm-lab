@@ -1,0 +1,39 @@
+---
+- name: Install NFS client utilities
+  ansible.builtin.apt:
+    name: nfs-common
+    state: present
+    update_cache: true
+
+- name: Ensure local mount points exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ etc_slurm_dir }}"
+    - "{{ apps_dir }}"
+
+- name: Mount /etc/slurm from master
+  ansible.posix.mount:
+    path: "{{ etc_slurm_dir }}"
+    src: "{{ nfs_server_host }}:{{ etc_slurm_dir }}"
+    fstype: nfs
+    opts: "rw,sync,hard,intr"
+    state: mounted
+
+- name: Mount /home from master
+  ansible.posix.mount:
+    path: "{{ home_dir }}"
+    src: "{{ nfs_server_host }}:{{ home_dir }}"
+    fstype: nfs
+    opts: "rw,sync,hard,intr"
+    state: mounted
+
+- name: Mount /apps from master
+  ansible.posix.mount:
+    path: "{{ apps_dir }}"
+    src: "{{ nfs_server_host }}:{{ apps_dir }}"
+    fstype: nfs
+    opts: "rw,sync,hard,intr"
+    state: mounted

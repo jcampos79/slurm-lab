@@ -1,0 +1,3 @@
+{{ etc_slurm_dir }} {{ network_cidr | default('10.20.30.0/24') }}(rw,sync,no_subtree_check,no_root_squash)
+{{ home_dir }} {{ network_cidr | default('10.20.30.0/24') }}(rw,sync,no_subtree_check,no_root_squash)
+{{ apps_dir }} {{ network_cidr | default('10.20.30.0/24') }}(rw,sync,no_subtree_check,no_root_squash)
